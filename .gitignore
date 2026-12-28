@@ -27,3 +27,4 @@ work/
 *.jsonl
 *.local.yml
 predictions/
+!docs/FedEVT-OSAD-Guide.pdf

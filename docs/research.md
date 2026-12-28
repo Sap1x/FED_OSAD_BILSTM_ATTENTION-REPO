@@ -42,7 +42,7 @@ Use the native site split whenever available. Virtual clients on one machine sha
 
 ### What this protocol cannot establish
 
-Pure-family windowing uses labels offline to preserve the historical protocol. Interleaved rows of other families are skipped. Order is chronological within each family, but the test period can overlap other families' training dates. For a deployment study, reserve a separate later capture before developing the detector and replay it through `predict` without grouping by labels. Join the emitted end-row numbers to independently held labels and report a prespecified mixed-window labeling rule and detection delay.
+Pure-family windowing uses labels offline to preserve the historical protocol. Interleaved rows of other families are skipped. Order is chronological within each family, but the test period can overlap other families' training dates. For a deployment study, reserve a separate later capture before developing the detector and run `replay` without grouping by labels. The last flow defines the window label. The first nine flows provide context and receive no predictions. The evaluator rejects byte-identical copies of the local source files, but cannot verify a separate acquisition or find every partial overlap. Use `predict` for unlabeled inputs. Report event-level detection delay separately when the data supports it.
 
 Exact duplicate raw files are checked within a site and across sites in the single-host runner. Partial duplicate flows, replayed captures and identical feature windows in differently serialized files can still cross partitions. Audit acquisition provenance and repeated windows separately. With separate hosts, the coordinator never receives raw-file hashes. Do not remove repeated traffic blindly.
 

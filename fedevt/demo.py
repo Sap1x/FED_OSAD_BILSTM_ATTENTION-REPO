@@ -10,7 +10,7 @@ import yaml
 def make_demo(out, reference_rows=8000):
     root = Path(out)
     root.mkdir(parents=True, exist_ok=True)
-    if (root / "experiment.yaml").exists() or (root / "data").exists():
+    if any((root / item).exists() for item in ("experiment.yaml", "data", "later.csv")):
         raise FileExistsError("Demo directory already contains data or a config")
     sites = {}
     numeric = ["Duration", "Bytes", "Packets"] + [f"Signal_{j}" for j in range(11)]
@@ -50,6 +50,30 @@ def make_demo(out, reference_rows=8000):
         middle = len(df) // 2
         df.iloc[:middle].to_csv(folder / "part-1.csv", index=False, float_format="%.6f")
         df.iloc[middle:].to_csv(folder / "part-2.csv", index=False, float_format="%.6f")
+    # A separate later capture has alternating episodes and never matches a site glob.
+    rng = np.random.default_rng(2027)
+    replay = []
+    for label, n, shift in [
+        ("BENIGN", 450, 0),
+        ("known_a", 150, 1),
+        ("BENIGN", 220, 0),
+        ("withheld", 170, 3),
+        ("known_b", 200, 2),
+        ("withheld", 110, 3),
+        ("BENIGN", 300, 0),
+    ]:
+        rows = rng.normal(size=(n, len(numeric)))
+        rows[1:] += 0.5 * rows[:-1]
+        if shift:
+            rows[:, 2 * shift : 2 * shift + 4] += 1.6 + 0.3 * shift
+        rows[:, :3] = np.expm1(np.maximum(0, 3 + 0.6 * rows[:, :3]))
+        frame = pd.DataFrame(rows, columns=numeric)
+        frame["Protocol"] = rng.choice(["tcp", "udp", "icmp"], n, p=[0.7, 0.2, 0.1])
+        frame["Label"] = label
+        replay.append(frame)
+    later = pd.concat(replay, ignore_index=True)
+    later["Sequence"] = np.arange(len(later)) + reference_rows + 10000
+    later.to_csv(root / "later.csv", index=False, float_format="%.6f")
     cfg = dict(
         name="synthetic",
         sites=sites,

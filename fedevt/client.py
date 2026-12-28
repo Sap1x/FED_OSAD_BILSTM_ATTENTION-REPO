@@ -243,41 +243,55 @@ class Client:
             rules["shared"], reason = evt.blend(fit, peers, self.cfg.prior_count)
         return state, rules, reason
 
-    @torch.inference_mode()
-    def predict(self, source, output, rule="local", target="1%"):
-        if Path(output).exists():
-            raise FileExistsError("Choose a new prediction output path")
-        state, rules, _ = self.thresholds()
-        if rule not in rules:
-            raise ValueError("Requested calibration rule is disabled")
-        threshold = rules[rule][target]
+    def score_capture(self, source, labeled=False):
+        """Score consecutive windows in capture order. Labels never construct windows."""
+        state = read(self.path / "calibration.json")
+        if state["version"] != self.version():
+            raise ValueError("Model changed. Recalibrate before scoring.")
         encoder, heads = self.frozen()
         carry = np.empty((0, self.cfg.width), dtype="f4")
         done = 0
-        with atomic(Path(output)) as f:
-            for x, _, _, _ in stream(self.cfg, Path(source), labeled=False):
-                raw = np.concatenate([carry, normalize(x, self.data.stats)])
-                previous = len(carry)
-                carry = raw[-(WINDOW - 1) :].copy()
-                if len(raw) >= WINDOW:
-                    windows = torch.from_numpy(raw).unfold(0, WINDOW, 1).transpose(1, 2)
-                    for i in range(0, len(windows), self.cfg.batch_size):
+        for x, labels, _, _ in stream(self.cfg, Path(source), labeled=labeled):
+            raw = np.concatenate([carry, normalize(x, self.data.stats)])
+            previous = len(carry)
+            carry = raw[-(WINDOW - 1) :].copy()
+            if len(raw) >= WINDOW:
+                windows = torch.from_numpy(raw).unfold(0, WINDOW, 1).transpose(1, 2)
+                for i in range(0, len(windows), self.cfg.batch_size):
+                    with torch.inference_mode():
                         pair, pred = signals(
                             encoder,
                             heads,
                             windows[i : i + self.cfg.batch_size].contiguous().to(self.device),
                         )
                         scores = evt.fuse(pair.cpu().numpy(), state["normalizer"])
-                        for j, (score, label) in enumerate(
-                            zip(scores.tolist(), pred.tolist(), strict=True)
-                        ):
-                            record = dict(
-                                end_row=done - previous + i + j + WINDOW,
-                                score=score,
-                                threshold=threshold,
-                                unknown=score > threshold,
-                                nearest=self.data.labels[label],
-                            )
-                            f.write((json.dumps(record, allow_nan=False) + "\n").encode())
-                done += len(x)
-        return max(0, done - WINDOW + 1)
+                    offset = i + WINDOW - 1 - previous
+                    truth = (
+                        labels.iloc[offset : offset + len(scores)].to_numpy() if labeled else None
+                    )
+                    yield done + offset + 1, scores, pred.cpu().numpy(), truth
+            done += len(x)
+
+    def predict(self, source, output, rule="local", target="1%"):
+        if Path(output).exists():
+            raise FileExistsError("Choose a new prediction output path")
+        _, rules, _ = self.thresholds()
+        if rule not in rules:
+            raise ValueError("Requested calibration rule is disabled")
+        threshold = rules[rule][target]
+        count = 0
+        with atomic(Path(output)) as f:
+            for start, scores, pred, _ in self.score_capture(source):
+                for j, (score, label) in enumerate(
+                    zip(scores.tolist(), pred.tolist(), strict=True)
+                ):
+                    record = dict(
+                        end_row=start + j,
+                        score=score,
+                        threshold=threshold,
+                        unknown=score > threshold,
+                        nearest=self.data.labels[label],
+                    )
+                    f.write((json.dumps(record, allow_nan=False) + "\n").encode())
+                count += len(scores)
+        return count

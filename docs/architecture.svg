@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 462" role="img" aria-labelledby="title desc">
+  <title id="title">How the federated detector learns and alerts</title>
+  <desc id="desc">Each site builds ten-flow windows and trains a BiLSTM attention encoder. The coordinator aggregates encoder weights. The site keeps its private decoder and prototypes, combines error and uncertainty, and applies its local threshold.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 6,3 0,6" fill="#74d8c4"/></marker>
+    <marker id="bluearrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 6,3 0,6" fill="#96b9ff"/></marker>
+    <style>
+      text {font-family: 'DejaVu Sans', Arial, sans-serif}
+      .label {font-size:14px;letter-spacing:2px; font-weight:700;fill:#75ddc9}
+      .title {font-size:21px;font-weight:700;fill:#fafcff}
+      .detail {font-size:16px;fill:#c4d6e7}
+      .node {fill:#142d42;stroke:#355268;stroke-width:1.4}
+      .arrow {stroke:#74d8c4;stroke-width:2.2;marker-end:url(#arrow);fill:none}
+    </style>
+  </defs>
+  <rect width="1100" height="462" rx="18" fill="#0b1b2c"/>
+  <text x="34" y="39" class="label">AT EACH SITE</text>
+  <path d="M742 26V436" stroke="#46637d" stroke-width="1.4" stroke-dasharray="4 6"/>
+  <text x="778" y="39" style="font-size:14px;letter-spacing:2px;font-weight:700;fill:#96b9ff">COORDINATOR</text>
+  <rect x="34" y="62" width="245" height="109" rx="11" class="node"/>
+  <text x="52" y="94" class="title">10 ordered flows</text>
+  <g fill="#73d7c4">
+    <rect x="53" y="116" width="14" height="27" rx="2"/><rect x="74" y="111" width="14" height="32" rx="2"/><rect x="95" y="127" width="14" height="16" rx="2"/><rect x="116" y="118" width="14" height="25" rx="2"/><rect x="137" y="125" width="14" height="18" rx="2"/><rect x="158" y="106" width="14" height="37" rx="2"/><rect x="179" y="115" width="14" height="28" rx="2"/><rect x="200" y="126" width="14" height="17" rx="2"/><rect x="221" y="111" width="14" height="32" rx="2"/><rect x="242" y="114" width="14" height="29" rx="2"/>
+  </g>
+  <path class="arrow" d="M279 116H316"/>
+  <rect x="320" y="62" width="308" height="109" rx="11" fill="#153d45" stroke="#65ceb9" stroke-width="1.6"/>
+  <text x="339" y="94" class="title">BiLSTM + attention</text>
+  <text x="339" y="123" class="detail">Two recurrent layers</text>
+  <text x="339" y="147" class="detail">80-dimensional embedding</text>
+  <path d="M628 100H851" stroke="#96b9ff" stroke-width="2.2" marker-end="url(#bluearrow)"/>
+  <path d="M850 138H630" stroke="#96b9ff" stroke-width="2.2" marker-end="url(#bluearrow)"/>
+  <rect x="671" y="72" width="142" height="21" rx="3" fill="#0b1b2c"/>
+  <text x="742" y="87" text-anchor="middle" fill="#bcd2ff" font-size="15">site weights</text>
+  <rect x="657" y="144" width="170" height="23" rx="3" fill="#0b1b2c"/>
+  <text x="742" y="162" text-anchor="middle" fill="#bcd2ff" font-size="15">shared encoder</text>
+  <rect x="855" y="62" width="211" height="109" rx="11" fill="#182e52" stroke="#80a6ee"/>
+  <text x="871" y="94" class="title">Aggregation</text>
+  <text x="871" y="124" class="detail">FedAvg or</text>
+  <text x="871" y="147" class="detail">trimmed mean</text>
+  <path class="arrow" d="M474 171V191H191V211"/>
+  <path class="arrow" d="M474 171V191H538V211"/>
+  <rect x="34" y="214" width="314" height="84" rx="10" class="node"/>
+  <text x="52" y="247" class="title">Private decoder</text>
+  <text x="52" y="275" class="detail">Reconstruction error · 70%</text>
+  <rect x="380" y="214" width="318" height="84" rx="10" class="node"/>
+  <text x="398" y="247" class="title">Private prototypes</text>
+  <text x="398" y="275" class="detail">Class uncertainty · 30%</text>
+  <path class="arrow" d="M191 298V321H366V344"/>
+  <path d="M538 298V321H366" stroke="#74d8c4" stroke-width="2.2" fill="none"/>
+  <rect x="34" y="347" width="664" height="83" rx="10" fill="#103b3e" stroke="#48877f"/>
+  <text x="52" y="379" class="title">Local novelty decision</text>
+  <text x="52" y="407" class="detail">Standardize, combine and flag scores above the calibrated cutoff.</text>
+  <text x="778" y="237" class="label">SHARED IN TRAINING</text>
+  <text x="778" y="267" class="detail">Encoder tensors, window</text>
+  <text x="778" y="290" class="detail">counts and round metadata</text>
+  <path d="M778 321H1065" stroke="#36516c"/>
+  <text x="778" y="356" class="label">KEPT AT EACH SITE</text>
+  <text x="778" y="387" class="detail">Flows, feature statistics,</text>
+  <text x="778" y="410" class="detail">decoder and prototypes</text>
+</svg>

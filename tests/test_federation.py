@@ -197,3 +197,38 @@ def test_independent_workspaces_exchange_only_encoder_packets(tmp_path):
         c.calibrate()
         assert evaluate(c)["counts"]["unknown"] > 0
         assert [x.name for x in (c.cfg.root / "private").iterdir()] == [c.site]
+
+
+def test_capture_replay_keeps_transitions_and_matches_predictions(tmp_path):
+    from fedevt.evaluation import replay
+
+    cfg = small(tmp_path, share_tail=False, chunk_rows=53)
+    run(cfg)
+    c = Client(cfg, "lab1", "withheld")
+    with pytest.raises(ValueError, match="separate capture"):
+        replay(c, tmp_path / "data/lab1/part-1.csv")
+    source = tmp_path / "later.csv"
+    out = tmp_path / "predictions.jsonl"
+    c.predict(source, out, rule="known_mix")
+    alerts = [json.loads(line)["unknown"] for line in out.read_text().splitlines()]
+    result = replay(c, source, rule="known_mix")
+    truth = pd.read_csv(source).Label.iloc[9:].to_numpy() == "withheld"
+    assert result["scored_windows"] == len(truth) == 1591
+    assert result["unknown_windows"] == truth.sum() == 280
+    assert result["all_known"]["tp"] == sum(truth & np.asarray(alerts))
+    assert result["all_known"]["fp"] == sum(~truth & np.asarray(alerts))
+    report = next((cfg.root / "reports").glob("*/report.md")).read_text()
+    assert "Known mix to empirical" in report and "Synthetic demonstration" in report
+
+
+def test_replay_rejects_undeclared_labels(tmp_path):
+    from fedevt.evaluation import replay
+
+    cfg = small(tmp_path, share_tail=False)
+    run(cfg)
+    source = tmp_path / "later.csv"
+    frame = pd.read_csv(source).iloc[:40].copy()
+    frame.loc[20, "Label"] = "new-label"
+    frame.to_csv(source, index=False)
+    with pytest.raises(ValueError, match="Unexpected replay label"):
+        replay(Client(cfg, "lab1", "withheld"), source)

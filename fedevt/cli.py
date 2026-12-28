@@ -15,10 +15,11 @@ import torch
 from .client import Client, runtime
 from .config import Config, digest, norm, read, save
 from .demo import make_demo
-from .evaluation import evaluate, macro, summarize
+from .evaluation import evaluate, macro, replay, summarize
 from .federation import Exchange
 from .ingest import audit_sites, inspect, prepare
 from .model import Encoder
+from .report import write_report
 
 
 def show(value):
@@ -47,6 +48,7 @@ def run(cfg, holdouts=None, preflight=False):
     n = sum(x["rows"] for x in manifests)
     enc = sum(p.numel() for p in Encoder(cfg.width).parameters())
     folds = {}
+    diagnostics = []
     directory = cfg.root / "reports" / (cfg.name + "-" + digest([cfg.plan, holdouts])[:16])
     for h in holdouts:
         exchange = Exchange(cfg, h)
@@ -78,6 +80,17 @@ def run(cfg, holdouts=None, preflight=False):
             c.calibrate()
         reports = [evaluate(c) for c in clients]
         summary = summarize(reports)
+        diagnostics.append(
+            {
+                "sites": len(reports),
+                "local": sum(r["local_fallback"] is not None for r in reports),
+                "known_mix": sum(r["known_mix_fallback"] is not None for r in reports),
+                "shared": sum(r["peer_fallback"] is not None for r in reports)
+                if cfg.share_tail
+                else "off",
+            }
+        )
+
         folds[h] = summary
         output = dict(holdout=h, sites=reports, pooled=summary)
         if cfg.aggregation != "local":
@@ -88,6 +101,7 @@ def run(cfg, holdouts=None, preflight=False):
         show(
             {
                 "fold": h,
+                "all_known_mix_1%": summary["all_known"]["known_mix"]["1%"],
                 "reference_local_1%": summary["reference"]["local"]["1%"],
                 "fallback_sites": [x["site"] for x in reports if x["local_fallback"]],
             }
@@ -115,7 +129,8 @@ def run(cfg, holdouts=None, preflight=False):
         folds=folds,
     )
     save(directory / "summary.json", report)
-    print(f"Saved {directory / 'summary.json'}", flush=True)
+    write_report(directory / "report.md", report, diagnostics)
+    print(f"Saved {directory / 'report.md'} and {directory / 'summary.json'}", flush=True)
     return report
 
 
@@ -138,19 +153,21 @@ def parser():
         ("calibrate", "fit site thresholds"),
         ("test", "evaluate a frozen site"),
         ("predict", "score an unlabeled chronological capture"),
+        ("replay", "evaluate a separate labeled capture in original flow order"),
     ]:
         cmd = sub.add_parser(name, help=helptext)
         cmd.add_argument("config", type=Path)
         cmd.add_argument("--work", type=Path, help="work root, default CONFIG_DIR/work")
         if name != "prepare":
             cmd.add_argument("--holdout", help="single family from the configured holdouts")
-        if name in ("fit", "prepare", "calibrate", "test", "predict"):
+        if name in ("fit", "prepare", "calibrate", "test", "predict", "replay"):
             cmd.add_argument("--site", required=name != "prepare")
         if name in ("fit", "aggregate"):
             cmd.add_argument("--round", type=int, required=True)
-        if name == "predict":
+        if name in ("predict", "replay"):
             cmd.add_argument("input", type=Path)
-            cmd.add_argument("output", type=Path)
+            if name == "predict":
+                cmd.add_argument("output", type=Path)
             cmd.add_argument(
                 "--rule", choices=["local", "shared", "empirical", "known_mix"], default="local"
             )
@@ -208,5 +225,7 @@ def main(argv=None):
             show(client.calibrate())
         if args.cmd == "test":
             show(evaluate(client))
+        if args.cmd == "replay":
+            show(replay(client, args.input, args.rule, args.target))
         if args.cmd == "predict":
             show({"windows": client.predict(args.input, args.output, args.rule, args.target)})

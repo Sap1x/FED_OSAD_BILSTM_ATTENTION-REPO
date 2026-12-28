@@ -148,3 +148,61 @@ def macro(folds):
                     entry[key] = None if None in values else float(np.mean(values))
                 out[task][rule][p] = entry
     return out
+
+
+@torch.inference_mode()
+def replay(client, source, rule="local", target="1%"):
+    """Use the window's final flow as ground truth, preserving all transitions."""
+    from pathlib import Path
+
+    from .ingest import file_hash
+    from .model import WINDOW
+
+    path = Path(source)
+    checksum = file_hash(path)
+    if checksum in client.data.manifest["hashes"]:
+        raise ValueError("Replay requires a separate capture. This file was in the local study.")
+    _, rules, _ = client.thresholds()
+    if rule not in rules:
+        raise ValueError("Requested calibration rule is disabled")
+    threshold = rules[rule][target]
+    counts = Counter()
+    hists = {k: np.zeros(BINS, dtype=np.int64) for k in ("neg", "pos")}
+    allowed = set(client.data.labels) | {client.holdout}
+    for start, scores, _, labels in client.score_capture(source, labeled=True):
+        if len(labels) != len(scores) or start != WINDOW + counts["rows"]:
+            raise ValueError("Label and score alignment error")
+        if set(labels) - allowed:
+            raise ValueError("Unexpected replay label. Check aliases and site vocabulary.")
+        positive = labels == client.holdout
+        ref = labels == client.cfg.reference
+        alert = scores > threshold
+        counts["tp"] += int(np.count_nonzero(alert & positive))
+        counts["fp"] += int(np.count_nonzero(alert & ~positive))
+        counts["positive"] += int(positive.sum())
+        counts["reference"] += int(ref.sum())
+        counts["ref_alert"] += int((ref & alert).sum())
+        counts["rows"] += len(scores)
+        bins = index(scores)
+        np.add.at(hists["pos"], bins[positive], 1)
+        np.add.at(hists["neg"], bins[~positive], 1)
+    if not counts["rows"]:
+        raise ValueError("Capture shorter than 10 rows")
+    tp, fp = counts["tp"], counts["fp"]
+    pos = counts["positive"]
+    result = {
+        "site": client.site,
+        "holdout": client.holdout,
+        "rule": rule,
+        "target": target,
+        "reference_kind": client.cfg.reference_kind,
+        "threshold": threshold,
+        "window_label": "last_flow",
+        "scored_windows": counts["rows"],
+        "unknown_windows": pos,
+        "reference_rejection": ratio(counts["ref_alert"], counts["reference"]),
+        "all_known": metrics(tp, fp, counts["rows"] - pos - fp, pos - tp),
+        "ranking": ranking(hists["neg"], hists["pos"]),
+    }
+    save(client.path / f"replay-{checksum[:16]}-{rule}-{target}.json", result)
+    return result

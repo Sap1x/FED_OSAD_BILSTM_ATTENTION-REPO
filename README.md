@@ -2,7 +2,7 @@
 
 **Can sites learn a common representation of traffic while keeping their own definition of unusual behavior?** This repository extends the semester-seven FedEVT-OSAD detector with federated training, private site-specific heads and explicit comparisons of alert thresholds.
 
-[Installation](#installation) · [First run](#first-run) · [Large datasets](#large-datasets) · [Federation](docs/federation.md) · [Research protocol](docs/research.md) · [Validation](docs/validation.md)
+[Step-by-step guide](docs/start-here.md) · [PDF handbook](docs/FedEVT-OSAD-Guide.pdf) · [Installation](#installation) · [First run](#first-run) · [Large datasets](#large-datasets) · [Federation](docs/federation.md) · [Research protocol](docs/research.md) · [Validation](docs/validation.md)
 
 > **Research status**
 >
@@ -12,23 +12,7 @@
 
 Each sample contains **ten flows at stride one**. A two-layer bidirectional LSTM reads the completed window. Additive temporal attention weights those ten steps and projects the result into an 80-dimensional embedding. A local LSTM decoder reconstructs the sequence, and a local prototype head estimates known-family probabilities.
 
-```mermaid
-flowchart TD
-    A["Ordered site records"] --> B["Isolate held-out family and split rows"]
-    B --> C["Scale from training rows"]
-    C --> D["10-flow windows"]
-    D --> E["BiLSTM and temporal attention"]
-    E --> F["Local LSTM decoder"]
-    E --> G["Local prototype head"]
-    F --> H["70% error and 30% uncertainty"]
-    G --> H
-    H --> I["Local PWM-GPD calibration"]
-    I --> J{"Above cutoff?"}
-    J -->|Yes| K["Unknown alert"]
-    J -->|No| L["Nearest known class"]
-    E -->|Encoder weights| M["Federated coordinator"]
-    M -->|Next encoder| E
-```
+![The local model and the encoder aggregation boundary](docs/architecture.svg)
 
 The coordinator receives encoder tensors, round metadata and the number of participating training windows. Sites keep the raw records, scaling statistics, decoder and prototypes. An optional experiment exchanges small tail summaries. See [the file exchange protocol](docs/federation.md) for the exact boundary and trust assumptions.
 
@@ -37,6 +21,8 @@ The coordinator receives encoder tensors, round metadata and the number of parti
 Use Python 3.11 or 3.12 in a fresh virtual environment. The package declares its dependencies in [pyproject.toml](pyproject.toml). The requirements file installs that package in editable mode.
 
 ```bash
+git clone https://github.com/Sap1x/FED_OSAD_BILSTM_ATTENTION-REPO.git
+cd FED_OSAD_BILSTM_ATTENTION-REPO
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
@@ -54,15 +40,15 @@ The following command creates a new folder, generates two CSV shards at each of 
 python -m fedevt demo demo --run
 ```
 
-The last line gives the path to the summary. To repeat the evaluation from the saved rounds or inspect the split, use the generated configuration.
+Open the printed **report.md** for a table of results. The adjacent **summary.json** contains machine-readable metrics. A separate 1,600-flow capture is reserved for chronological replay. Inspect the split and compare the offline study against the later stream.
 
 ```bash
 python -m fedevt preflight demo/experiment.yaml
-python -m fedevt run demo/experiment.yaml
-python -m fedevt predict demo/experiment.yaml demo/data/lab1/part-1.csv demo/replay.jsonl --site lab1 --rule local --target 1%
+python -m fedevt replay demo/experiment.yaml demo/later.csv --site lab1 --rule known_mix
+python -m fedevt predict demo/experiment.yaml demo/later.csv demo/alerts.jsonl --site lab1 --rule known_mix
 ```
 
-The replay command ignores any label column. The example deliberately reuses an input to exercise inference. Evaluate generalization on a separate capture. Each JSON line includes the one-based end row, score, threshold, unknown decision and nearest known label. The first result covers rows 1 through 10. A known prediction can still identify an attack.
+The demo scores **1,591 overlapping windows** in the later stream. `replay` evaluates each prediction against the final flow's label. It preserves class transitions and rejects an exact copy of a local source shard. `predict` ignores any labels and writes one record per window. Each JSON line includes the one-based end row, score, threshold, unknown decision and nearest known label. The first result covers rows 1 through 10. A known prediction can still identify an attack.
 
 ## Large datasets
 
@@ -145,6 +131,7 @@ The default work root is `work/` next to the YAML. Use the same `--work` on all 
 | `private/<site>/<fold>/calibration.json` | Reference normalization, actual exceedance rate, shape, scale, cutoffs and fallback reasons |
 | `private/<site>/<fold>/metrics.json` | Confusion counts, observed FAR, recall, balanced accuracy, closed-set accuracy and ranking estimates |
 | `exchange/<fold>/round-*.json` | Encoder payload sizes, update disagreement and participant counts |
+| `reports/<run>/report.md` | Comparison tables and counts of failed fits by calibration rule |
 | `reports/<run>/summary.json` | Pooled counts by holdout and equal-weight macro metrics across folds |
 | `reports/<run>/<fold>.json` | Per-site results, pooled metrics and estimated file-transfer budget |
 

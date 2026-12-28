@@ -52,3 +52,15 @@ The table shows performance on the **synthetic example only** at a nominal 1% cu
 The reference-only rule can reject a familiar attack because the decoder was trained to rebuild reference traffic. The known-mixture rule changed that tradeoff and missed 13 unknown windows here. One site's known-mixture fit failed its support check and used the empirical fallback. Two sites kept local cutoffs when the peer blend would have left the fitted support. Report all such fallbacks in real experiments.
 
 No result here establishes a 98% accuracy claim on the anticipated dataset. Confirm family definitions, label provenance, true benign reference traffic and collection boundaries before running a final benchmark.
+
+## Chronological replay
+
+The generator also writes a separate 1,600-row file outside the training globs. The following comparison uses the final flow in each ten-row window as the ground truth, preserving the transitions between traffic classes.
+
+```bash
+python -m fedevt replay demo/experiment.yaml demo/later.csv --site lab1 --rule known_mix
+```
+
+In the example run, 1,591 windows were scored. Of 280 ending in the withheld class, 272 were detected and eight were missed. Seventy of the 1,311 known windows triggered an unknown alert. This gives **95.10% accuracy**, **97.14% recall** and **5.34% observed rejection of known traffic**. Rejection among reference traffic alone was 0.83%. This site used the empirical fallback for the known mixture. The 1% target did not hold across all known traffic.
+
+The replay uses one site and a different class mix from the pooled family-grouped example. Differences cannot be attributed to window construction alone. Both examples are synthetic.
