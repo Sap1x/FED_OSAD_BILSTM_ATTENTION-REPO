@@ -1,0 +1,68 @@
+# Example only. Match field names, units, event order and family names to your files first.
+# Globs are resolved relative to this YAML file.
+name: flows-federated
+sites:
+  collection: "../data/incoming/*.csv"
+simulated_clients: 3
+dirichlet_alpha: 0.5
+# For real sites, remove simulated_clients and replace the mapping above, for example
+# sites:
+#   north: "../data/north/*.parquet"
+#   south: "../data/south/*.parquet"
+#   west: "../data/west/*.parquet"
+
+label: Label
+reference: BENIGN
+reference_kind: benign
+holdouts: [FamilyA, FamilyB, FamilyC]
+label_aliases: {}
+order: Timestamp
+timestamp_format: "%d/%m/%Y %H:%M:%S"
+capture: continuous
+
+# Example schema. 14 numeric + 3 protocol indicators + 1 other category = 18 features.
+numeric:
+  - Flow Duration
+  - Total Fwd Packets
+  - Total Backward Packets
+  - Total Length of Fwd Packets
+  - Total Length of Bwd Packets
+  - Fwd Packet Length Max
+  - Bwd Packet Length Max
+  - Flow IAT Mean
+  - Flow IAT Std
+  - Packet Length Mean
+  - Packet Length Std
+  - SYN Flag Count
+  - ACK Flag Count
+  - FIN Flag Count
+log1p:
+  - Flow Duration
+  - Total Fwd Packets
+  - Total Backward Packets
+  - Total Length of Fwd Packets
+  - Total Length of Bwd Packets
+  - Flow IAT Mean
+  - Flow IAT Std
+categorical:
+  Protocol: ["1", "6", "17"]
+max_missing: 0.02
+chunk_rows: 50000
+block_windows: 4096
+
+seed: 42
+device: auto
+threads: 2
+batch_size: 128
+rounds: 10
+local_epochs: 1
+learning_rate: 0.001
+aggregation: fedavg
+trim: 1
+prox_mu: 0.0
+# 0 uses every training window. Use a positive cap only for a documented pilot.
+max_train_windows: 0
+max_calibration: 200000
+min_excess: 30
+share_tail: false
+prior_count: 30
