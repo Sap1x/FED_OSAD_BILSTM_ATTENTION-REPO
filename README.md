@@ -2,7 +2,7 @@
 
 **Can three clients recognize a ransomware family none of them trained on?** We trained a BiLSTM attention autoencoder with three simulated clients and a global server. We also trained a centralized control on exactly the same windows.
 
-[**Read the 16-page guide**](docs/FedEVT-OSAD-Guide.pdf) · [All 17 families](docs/matched.md#family-results) · [Install](#installation) · [Train](#repeat-the-study) · [Inspect the results](docs/matched-results.json)
+[**Read the 17-page guide**](docs/FedEVT-OSAD-Guide.pdf) · [Architecture](#how-the-three-clients-train) · [All 17 families](docs/matched.md#family-results) · [Install](#installation) · [Train](#repeat-the-study) · [Inspect the results](docs/matched-results.json)
 
 ## What the detector learned
 
@@ -24,12 +24,41 @@ The original study used up to 1,200 rows per family. The [previous full-file exp
 
 ## How the three clients train
 
-![All three clients train locally. The server averages the full model and returns identical parameters after each round.](docs/matched-architecture.svg)
+### Original design · shared encoder
 
-1. **Hold one family out everywhere.** Split the 16 remaining families before forming windows. Assign disjoint contiguous training blocks to each client.
-2. **Learn from ten flows at a time.** Two bidirectional LSTM layers and attention produce an 80-dimensional representation. A decoder reconstructs the input and prototypes represent familiar families.
-3. **Synchronize the full model.** The server weights each update by the client’s training-window count. Every client verifies its received parameters before the next round.
-4. **Freeze, calibrate and test.** An offline evaluator compares the original dual signal with three reference-based alternatives. It uses training and validation information for the cutoffs and counts test errors separately.
+![Original architecture. At each site, a ten-flow window passes through BiLSTM attention to a private decoder and private prototypes. The server returns an aggregated encoder.](docs/architecture.svg)
+
+**Follow the green arrows to see how a client raises an alert.** The two-layer BiLSTM reads ten ordered flows in both directions. Attention weights each step, and the encoder summarizes the window in 80 numbers. The decoder tries to rebuild the window. The client also compares the summary with a learned example of each familiar family, called a prototype. It standardizes both signals and flags the window as unfamiliar when the combined score exceeds its calibrated cutoff.
+
+```text
+Novelty score = 0.70 × standardized reconstruction error
+              + 0.30 × standardized class uncertainty
+```
+
+The 70% and 30% are scoring weights. Detection rates are measured separately on held-out windows. An alert means the pattern looks unfamiliar. Confirming a new attack requires further investigation.
+
+**Follow the blue arrows to see what the server learns.** Each site sends its encoder weights, training-window count and round information. FedAvg gives more weight to sites that trained on more windows. The optional trimmed mean drops extreme values for each parameter before averaging. The server returns one shared encoder. Raw flows, feature statistics, the decoder and prototypes stay at each site in this [earlier design](docs/federation.md).
+
+### Current experiment · full-model FedAvg
+
+![Each of three clients trains for one local epoch. The server averages the encoder, decoder and prototypes and returns the full model to each client.](docs/matched-architecture.svg)
+
+The three simulated clients use disjoint training rows and the same ordered list of 16 familiar families. This lets the server average the **encoder, decoder and prototypes** together. Each client’s weight is proportional to its training-window count. All three receive and verify the updated model after each of 14 rounds. The optimizer stays local.
+
+At the 5% reference rejection target, the [context score](docs/matched.md#scoring-and-calibration) detected **88.82%** of unseen windows on average across the capped study. The original 70/30 scoring rule above reached **26.59%** on the same federated weights.
+
+<details>
+<summary><strong>Inside a temporal window · real attention weights from the WannaCry holdout</strong></summary>
+
+![The first two windows cover flows 1 through 10 and 2 through 11. The BiLSTM reads in both directions and attention weights the ten states before projection.](docs/temporal-attention.svg)
+
+Each flow has 18 features. Moving by one flow keeps nine rows in common. The two directions supply 80 values each at every step. Attention takes a weighted sum of those ten states, then the model projects and normalizes that sum to 80 values.
+
+In the saved round-14 model, flow 2 received **10.9%** of the attention in window A and **25.9%** in window B. Its position and surrounding flows changed. These percentages describe how the model combines information. The separate context score for window A was 0.05175, below the 0.13380 cutoff. The model missed that window.
+
+[See the diagrams on pages 4 and 17](docs/FedEVT-OSAD-Guide.pdf) · [Check how the encoder computes attention](fedevt/model.py) · [Inspect the server update](fedevt/matched.py)
+
+</details>
 
 The experiment verified **34 checkpoints**, **238 server aggregations** and **714 post-update client receipts**. The training server receives updates and summary statistics. The offline reference bank requires access to representations from all three clients. This single-host simulation provides no formal privacy guarantee.
 
@@ -170,4 +199,4 @@ python -m pytest -q
 
 The semester-seven FedEVT-OSAD project at **Adamas University** was developed by Srijit Paul, Saptarshi Mondal and Saikat Paul, guided by Aninda Kundu. This continuation adds federated training and threshold comparisons to the [original research](https://github.com/Sap1x/FedEVT-OSAD-Federated-Extreme-Value-Theory-Open-Set-Anomaly-Detection-for-Zero-Day-Cyberattacks).
 
-Only aggregate research results are included. Source traffic, client-specific statistics, checkpoints and logs stay out of version control.
+The repository includes aggregate results and an example of attention weights for two overlapping windows. Source traffic, client-specific statistics, checkpoints and logs stay out of version control.

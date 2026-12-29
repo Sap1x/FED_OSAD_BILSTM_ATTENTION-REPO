@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1150" height="592" viewBox="0 0 1150 592" role="img" aria-labelledby="title desc">
+<title id="title">Inside one client, from a temporal window to an 80-dimensional embedding</title>
+<desc id="desc">The first two ten-flow windows overlap on flows 2 through 10. The BiLSTM reads the first completed window forward and backward. Measured attention weights on its ten positions in the frozen WannaCry holdout model are 27.9%, 10.9%, 5.9%, 4.4%, 3.8%, 3.8%, 4.3%, 5.8%, 10.0%, 23.2%. The percentages show how much each state contributes to the weighted sum. A projection maps the weighted sum to 80 dimensions for the decoder and prototypes.</desc>
+<style>text{font-family:"DejaVu Sans",Arial,sans-serif}</style>
+<rect x="1" y="1" width="1148" height="590" rx="20" fill="#f5f9fc" stroke="#cadbe1" stroke-width="2"/>
+<rect x="29" y="20" width="40" height="31" rx="7" fill="#0d2a40" stroke="none" stroke-width="1"/>
+<text x="49" y="43" fill="#ffffff" font-size="19" font-weight="700" text-anchor="middle">01</text>
+<text x="84" y="43" fill="#0d2a40" font-size="24" font-weight="700" text-anchor="start">Slide the window by one flow</text>
+<text x="1119" y="43" fill="#405f70" font-size="19" font-weight="400" text-anchor="end">9 shared flows  ·  18 features per flow</text>
+<text x="32" y="91" fill="#0d2a40" font-size="21" font-weight="700" text-anchor="start">Window A</text>
+<rect x="224" y="65" width="68" height="37" rx="7" fill="#ffe4ca" stroke="none" stroke-width="1"/>
+<text x="258" y="91" fill="#97400b" font-size="21" font-weight="700" text-anchor="middle">1</text>
+<rect x="303" y="65" width="68" height="37" rx="7" fill="#caeee6" stroke="none" stroke-width="1"/>
+<text x="337" y="91" fill="#006e66" font-size="21" font-weight="700" text-anchor="middle">2</text>
+<rect x="382" y="65" width="68" height="37" rx="7" fill="#caeee6" stroke="none" stroke-width="1"/>
+<text x="416" y="91" fill="#006e66" font-size="21" font-weight="700" text-anchor="middle">3</text>
+<rect x="461" y="65" width="68" height="37" rx="7" fill="#caeee6" stroke="none" stroke-width="1"/>
+<text x="495" y="91" fill="#006e66" font-size="21" font-weight="700" text-anchor="middle">4</text>
+<rect x="540" y="65" width="68" height="37" rx="7" fill="#caeee6" stroke="none" stroke-width="1"/>
+<text x="574" y="91" fill="#006e66" font-size="21" font-weight="700" text-anchor="middle">5</text>
+<rect x="619" y="65" width="68" height="37" rx="7" fill="#caeee6" stroke="none" stroke-width="1"/>
+<text x="653" y="91" fill="#006e66" font-size="21" font-weight="700" text-anchor="middle">6</text>
+<rect x="698" y="65" width="68" height="37" rx="7" fill="#caeee6" stroke="none" stroke-width="1"/>
+<text x="732" y="91" fill="#006e66" font-size="21" font-weight="700" text-anchor="middle">7</text>
+<rect x="777" y="65" width="68" height="37" rx="7" fill="#caeee6" stroke="none" stroke-width="1"/>
+<text x="811" y="91" fill="#006e66" font-size="21" font-weight="700" text-anchor="middle">8</text>
+<rect x="856" y="65" width="68" height="37" rx="7" fill="#caeee6" stroke="none" stroke-width="1"/>
+<text x="890" y="91" fill="#006e66" font-size="21" font-weight="700" text-anchor="middle">9</text>
+<rect x="935" y="65" width="68" height="37" rx="7" fill="#caeee6" stroke="none" stroke-width="1"/>
+<text x="969" y="91" fill="#006e66" font-size="21" font-weight="700" text-anchor="middle">10</text>
+<text x="32" y="137" fill="#0d2a40" font-size="21" font-weight="700" text-anchor="start">Window B</text>
+<rect x="303" y="111" width="68" height="37" rx="7" fill="#caeee6" stroke="none" stroke-width="1"/>
+<text x="337" y="137" fill="#006e66" font-size="21" font-weight="700" text-anchor="middle">2</text>
+<rect x="382" y="111" width="68" height="37" rx="7" fill="#caeee6" stroke="none" stroke-width="1"/>
+<text x="416" y="137" fill="#006e66" font-size="21" font-weight="700" text-anchor="middle">3</text>
+<rect x="461" y="111" width="68" height="37" rx="7" fill="#caeee6" stroke="none" stroke-width="1"/>
+<text x="495" y="137" fill="#006e66" font-size="21" font-weight="700" text-anchor="middle">4</text>
+<rect x="540" y="111" width="68" height="37" rx="7" fill="#caeee6" stroke="none" stroke-width="1"/>
+<text x="574" y="137" fill="#006e66" font-size="21" font-weight="700" text-anchor="middle">5</text>
+<rect x="619" y="111" width="68" height="37" rx="7" fill="#caeee6" stroke="none" stroke-width="1"/>
+<text x="653" y="137" fill="#006e66" font-size="21" font-weight="700" text-anchor="middle">6</text>
+<rect x="698" y="111" width="68" height="37" rx="7" fill="#caeee6" stroke="none" stroke-width="1"/>
+<text x="732" y="137" fill="#006e66" font-size="21" font-weight="700" text-anchor="middle">7</text>
+<rect x="777" y="111" width="68" height="37" rx="7" fill="#caeee6" stroke="none" stroke-width="1"/>
+<text x="811" y="137" fill="#006e66" font-size="21" font-weight="700" text-anchor="middle">8</text>
+<rect x="856" y="111" width="68" height="37" rx="7" fill="#caeee6" stroke="none" stroke-width="1"/>
+<text x="890" y="137" fill="#006e66" font-size="21" font-weight="700" text-anchor="middle">9</text>
+<rect x="935" y="111" width="68" height="37" rx="7" fill="#caeee6" stroke="none" stroke-width="1"/>
+<text x="969" y="137" fill="#006e66" font-size="21" font-weight="700" text-anchor="middle">10</text>
+<rect x="1014" y="111" width="68" height="37" rx="7" fill="#c8dfff" stroke="none" stroke-width="1"/>
+<text x="1048" y="137" fill="#27589d" font-size="21" font-weight="700" text-anchor="middle">11</text>
+<path d="M31 168 L1118 168" fill="none" stroke="#c6d9df" stroke-width="1.4"/>
+<rect x="29" y="183" width="40" height="31" rx="7" fill="#0d2a40" stroke="none" stroke-width="1"/>
+<text x="49" y="206" fill="#ffffff" font-size="19" font-weight="700" text-anchor="middle">02</text>
+<text x="84" y="206" fill="#0d2a40" font-size="24" font-weight="700" text-anchor="start">Read window A in both directions</text>
+<text x="1119" y="206" fill="#405f70" font-size="19" font-weight="400" text-anchor="end">Two BiLSTM layers  ·  80 units per direction</text>
+<text x="32" y="248" fill="#006e66" font-size="20" font-weight="700" text-anchor="start">Forward</text>
+<path d="M228 241 L991 241" fill="none" stroke="#006e66" stroke-width="3.5"/>
+<path d="M985 233 L1000 241 L985 249Z" fill="#006e66"/>
+<circle cx="258" cy="241" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#006e66"/>
+<text x="258" y="246.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">1</text>
+<circle cx="337" cy="241" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#006e66"/>
+<text x="337" y="246.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">2</text>
+<circle cx="416" cy="241" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#006e66"/>
+<text x="416" y="246.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">3</text>
+<circle cx="495" cy="241" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#006e66"/>
+<text x="495" y="246.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">4</text>
+<circle cx="574" cy="241" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#006e66"/>
+<text x="574" y="246.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">5</text>
+<circle cx="653" cy="241" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#006e66"/>
+<text x="653" y="246.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">6</text>
+<circle cx="732" cy="241" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#006e66"/>
+<text x="732" y="246.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">7</text>
+<circle cx="811" cy="241" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#006e66"/>
+<text x="811" y="246.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">8</text>
+<circle cx="890" cy="241" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#006e66"/>
+<text x="890" y="246.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">9</text>
+<circle cx="969" cy="241" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#006e66"/>
+<text x="969" y="246.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">10</text>
+<text x="1118" y="248" fill="#006e66" font-size="18" font-weight="400" text-anchor="end">1 to 10</text>
+<text x="32" y="286" fill="#27589d" font-size="20" font-weight="700" text-anchor="start">Backward</text>
+<path d="M1000 279 L237 279" fill="none" stroke="#27589d" stroke-width="3.5"/>
+<path d="M243 271 L228 279 L243 287Z" fill="#27589d"/>
+<circle cx="258" cy="279" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#27589d"/>
+<text x="258" y="284.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">1</text>
+<circle cx="337" cy="279" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#27589d"/>
+<text x="337" y="284.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">2</text>
+<circle cx="416" cy="279" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#27589d"/>
+<text x="416" y="284.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">3</text>
+<circle cx="495" cy="279" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#27589d"/>
+<text x="495" y="284.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">4</text>
+<circle cx="574" cy="279" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#27589d"/>
+<text x="574" y="284.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">5</text>
+<circle cx="653" cy="279" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#27589d"/>
+<text x="653" y="284.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">6</text>
+<circle cx="732" cy="279" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#27589d"/>
+<text x="732" y="284.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">7</text>
+<circle cx="811" cy="279" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#27589d"/>
+<text x="811" y="284.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">8</text>
+<circle cx="890" cy="279" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#27589d"/>
+<text x="890" y="284.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">9</text>
+<circle cx="969" cy="279" r="13" stroke="#f5f9fc" stroke-width="2.2" fill="#27589d"/>
+<text x="969" y="284.5" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle">10</text>
+<text x="1118" y="286" fill="#27589d" font-size="18" font-weight="400" text-anchor="end">10 to 1</text>
+<path d="M31 308 L1118 308" fill="none" stroke="#c6d9df" stroke-width="1.4"/>
+<rect x="29" y="324" width="40" height="31" rx="7" fill="#0d2a40" stroke="none" stroke-width="1"/>
+<text x="49" y="347" fill="#ffffff" font-size="19" font-weight="700" text-anchor="middle">03</text>
+<text x="84" y="347" fill="#0d2a40" font-size="24" font-weight="700" text-anchor="start">Weight the ten hidden states</text>
+<text x="1119" y="347" fill="#405f70" font-size="19" font-weight="400" text-anchor="end">WannaCry holdout  ·  first test window</text>
+<text x="32" y="399" fill="#006e66" font-size="20" font-weight="700" text-anchor="start">Attention</text>
+<text x="32" y="424" fill="#006e66" font-size="20" font-weight="700" text-anchor="start">weight</text>
+<text x="32" y="479" fill="#405f70" font-size="19" font-weight="700" text-anchor="start">Flow</text>
+<path d="M224 450 L1003 450" fill="none" stroke="#91abb8" stroke-width="1.6"/>
+<rect x="236" y="383.383" width="44" height="66.1169" rx="3" fill="#006e66" stroke="none" stroke-width="1"/>
+<text x="258" y="372.883" fill="#006e66" font-size="18" font-weight="700" text-anchor="middle">27.9%</text>
+<text x="258" y="479" fill="#405f70" font-size="18" font-weight="700" text-anchor="middle">1</text>
+<rect x="315" y="423.693" width="44" height="25.8067" rx="3" fill="#006e66" stroke="none" stroke-width="1"/>
+<text x="337" y="413.193" fill="#006e66" font-size="18" font-weight="700" text-anchor="middle">10.9%</text>
+<text x="337" y="479" fill="#405f70" font-size="18" font-weight="700" text-anchor="middle">2</text>
+<rect x="394" y="435.447" width="44" height="14.0528" rx="3" fill="#45a697" stroke="none" stroke-width="1"/>
+<text x="416" y="424.947" fill="#006e66" font-size="18" font-weight="700" text-anchor="middle">5.9%</text>
+<text x="416" y="479" fill="#405f70" font-size="18" font-weight="700" text-anchor="middle">3</text>
+<rect x="473" y="439.06" width="44" height="10.4398" rx="3" fill="#45a697" stroke="none" stroke-width="1"/>
+<text x="495" y="428.56" fill="#006e66" font-size="18" font-weight="700" text-anchor="middle">4.4%</text>
+<text x="495" y="479" fill="#405f70" font-size="18" font-weight="700" text-anchor="middle">4</text>
+<rect x="552" y="440.399" width="44" height="9.10094" rx="3" fill="#45a697" stroke="none" stroke-width="1"/>
+<text x="574" y="429.899" fill="#006e66" font-size="18" font-weight="700" text-anchor="middle">3.8%</text>
+<text x="574" y="479" fill="#405f70" font-size="18" font-weight="700" text-anchor="middle">5</text>
+<rect x="631" y="440.466" width="44" height="9.03373" rx="3" fill="#45a697" stroke="none" stroke-width="1"/>
+<text x="653" y="429.966" fill="#006e66" font-size="18" font-weight="700" text-anchor="middle">3.8%</text>
+<text x="653" y="479" fill="#405f70" font-size="18" font-weight="700" text-anchor="middle">6</text>
+<rect x="710" y="439.294" width="44" height="10.206" rx="3" fill="#45a697" stroke="none" stroke-width="1"/>
+<text x="732" y="428.794" fill="#006e66" font-size="18" font-weight="700" text-anchor="middle">4.3%</text>
+<text x="732" y="479" fill="#405f70" font-size="18" font-weight="700" text-anchor="middle">7</text>
+<rect x="789" y="435.87" width="44" height="13.6298" rx="3" fill="#45a697" stroke="none" stroke-width="1"/>
+<text x="811" y="425.37" fill="#006e66" font-size="18" font-weight="700" text-anchor="middle">5.8%</text>
+<text x="811" y="479" fill="#405f70" font-size="18" font-weight="700" text-anchor="middle">8</text>
+<rect x="868" y="425.84" width="44" height="23.6597" rx="3" fill="#45a697" stroke="none" stroke-width="1"/>
+<text x="890" y="415.34" fill="#006e66" font-size="18" font-weight="700" text-anchor="middle">10.0%</text>
+<text x="890" y="479" fill="#405f70" font-size="18" font-weight="700" text-anchor="middle">9</text>
+<rect x="947" y="394.546" width="44" height="54.9537" rx="3" fill="#006e66" stroke="none" stroke-width="1"/>
+<text x="969" y="384.046" fill="#006e66" font-size="18" font-weight="700" text-anchor="middle">23.2%</text>
+<text x="969" y="479" fill="#405f70" font-size="18" font-weight="700" text-anchor="middle">10</text>
+<rect x="22" y="500" width="1106" height="73" rx="12" fill="#0d2a40" stroke="none" stroke-width="1"/>
+<text x="45" y="532" fill="#f2fdff" font-size="20" font-weight="700" text-anchor="start">Weighted sum</text>
+<text x="45" y="557" fill="#b9d6e3" font-size="18" font-weight="400" text-anchor="start">160 values</text>
+<path d="M239 537 L293 537" fill="none" stroke="#74ddc7" stroke-width="3.5"/>
+<path d="M287 529 L302 537 L287 545Z" fill="#74ddc7"/>
+<text x="334" y="532" fill="#f2fdff" font-size="20" font-weight="700" text-anchor="start">Projection + normalization</text>
+<text x="334" y="557" fill="#88ebd5" font-size="18" font-weight="400" text-anchor="start">80-value embedding</text>
+<path d="M668 537 L725 537" fill="none" stroke="#74ddc7" stroke-width="3.5"/>
+<path d="M719 529 L734 537 L719 545Z" fill="#74ddc7"/>
+<text x="763" y="532" fill="#f2fdff" font-size="20" font-weight="700" text-anchor="start">Decoder and prototypes</text>
+<text x="763" y="557" fill="#c8e4ec" font-size="18" font-weight="400" text-anchor="start">Rebuild flows and compare classes</text>
+</svg>
