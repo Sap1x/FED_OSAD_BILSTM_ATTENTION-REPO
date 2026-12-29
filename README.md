@@ -2,7 +2,7 @@
 
 **Can three clients recognize a ransomware family none of them trained on?** We trained a BiLSTM attention autoencoder with three simulated clients and a global server. We also trained a centralized control on exactly the same windows.
 
-[**Read the 17-page guide**](docs/FedEVT-OSAD-Guide.pdf) · [Architecture](#how-the-three-clients-train) · [All 17 families](docs/matched.md#family-results) · [Install](#installation) · [Train](#repeat-the-study) · [Inspect the results](docs/matched-results.json)
+[**Read the 18-page guide**](docs/FedEVT-OSAD-Guide.pdf) · [Architecture](#how-the-three-clients-train) · [All 17 families](#zero-day-detection-and-accuracy-by-family) · [Install](#installation) · [Train](#repeat-the-study) · [Inspect the results](docs/matched-results.json)
 
 ## What the detector learned
 
@@ -62,8 +62,48 @@ In the saved round-14 model, flow 2 received **10.9%** of the attention in windo
 
 The experiment verified **34 checkpoints**, **238 server aggregations** and **714 post-update client receipts**. The training server receives updates and summary statistics. The offline reference bank requires access to representations from all three clients. This single-host simulation provides no formal privacy guarantee.
 
+## Zero-day detection and accuracy by family
+
+Each row shows one family held out from all three clients. The **1% and 5% targets** set the intended false alert rate on familiar reference windows. **Detection** measures the share of unseen windows flagged as new. **Accuracy** also counts correct decisions on the 231 reference windows in each test.
+
+We used the [context score](docs/matched.md#scoring-and-calibration) with up to 1,200 rows per family. Each family contributes equally to the mean.
+
+| Held-out family | Unseen windows | Zero-day detection at 1% | Zero-day detection at 5% | Accuracy at 1% | Accuracy at 5% |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Locky | 1,191 | 100.00% | 100.00% | 90.08% | 90.01% |
+| SamSam | 1,191 | 99.83% | 99.83% | 99.86% | 98.87% |
+| WannaCry | 1,191 | 81.02% | 81.28% | 84.11% | 84.32% |
+| JigSaw | 1,191 | 98.82% | 98.91% | 99.02% | 99.09% |
+| Flyper | 1,191 | 100.00% | 100.00% | 100.00% | 100.00% |
+| DMALocker | 1,191 | 100.00% | 100.00% | 100.00% | 100.00% |
+| APT | 1,191 | 100.00% | 100.00% | 100.00% | 100.00% |
+| CryptXXX | 1,191 | 100.00% | 100.00% | 100.00% | 100.00% |
+| Razy | 1,191 | 69.94% | 70.45% | 74.82% | 75.25% |
+| Globe | 1,191 | 29.47% | 29.81% | 40.93% | 41.21% |
+| EDA2 | 1,191 | 83.38% | 83.54% | 86.08% | 86.22% |
+| TowerWeb | 1,191 | 80.60% | 80.77% | 83.76% | 83.90% |
+| Cryptohitman | 1,191 | 65.49% | 65.66% | 71.10% | 71.24% |
+| NoobCrypt | 1,191 | 100.00% | 100.00% | 100.00% | 99.79% |
+| CryptoLocker | 779 | 99.36% | 99.74% | 99.50% | 99.80% |
+| CryptoLocker2015 | 141 | 100.00% | 100.00% | 100.00% | 99.73% |
+| Globev3 | 64 | 100.00% | 100.00% | 100.00% | 100.00% |
+| **Mean of 17 families** |  | **88.70%** | **88.82%** | **89.96%** | **89.97%** |
+
+**Why is Locky’s accuracy lower than its detection rate?** At the 5% target, the model caught all 1,191 Locky windows for **100% detection**. It also flagged 142 of 231 familiar SamSam windows by mistake. The 89 correctly retained windows bring accuracy to **90.01%** (1,280 correct decisions out of 1,422).
+
+Moving from 1% to 5% caught **23 more unseen windows** and raised **19 more false alerts**. Mean reference rejection rose from **3.59% to 4.07%**. Only the 5% setting met its target on average. The benchmark contains no benign traffic.
+
+[Illustrated table on page 18](docs/FedEVT-OSAD-Guide.pdf#page=18) · [Family counts](docs/matched.md#family-results) · [Experiment data](docs/matched-results.json)
+
 <details>
-<summary><strong>Compare every held-out family</strong></summary>
+<summary><strong>View the 1% and 5% comparison as a chart</strong></summary>
+
+![Zero-day detection and accuracy for the 17 held-out families. Blue bars show the 1% target and green bars show the 5% target. All values appear in the table above.](docs/family-comparison.svg)
+
+</details>
+
+<details>
+<summary><strong>Compare the single reference with all 16 familiar families</strong></summary>
 
 ![Per-family recall at independently fitted reference and all-known cutoffs, plus observed reference rejection.](docs/matched-recall.svg)
 
