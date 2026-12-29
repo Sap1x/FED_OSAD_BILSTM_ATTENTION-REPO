@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1150" height="491" viewBox="0 0 1150 491" role="img" aria-labelledby="title desc"><title id="title">Three clients and a global server</title><desc id="desc">The server sends identical parameters to independent client models. Local window counts weight the three returned updates. Fourteen rounds precede offline scoring.</desc><style>text{font-family:"DejaVu Sans",Arial,sans-serif} .tn{font-variant-numeric:tabular-nums}</style>
+<rect x="0" y="0" width="1150.00" height="491" rx="22" fill="#0c2235" stroke="none"/>
+<text class="tn" font-size="29" x="39" y="47" fill="#F2FBFF" font-weight="700" text-anchor="start">Inside one federated round</text>
+<text class="tn" font-size="16" x="1110" y="45" fill="#7be5d1" font-weight="700" text-anchor="end">14 ROUNDS  /  17 FOLDS</text>
+<text class="tn" font-size="18" x="39" y="82" fill="#c3dfe8" font-weight="400" text-anchor="start">Each client uses a separate slice of the training rows and keeps its own optimizer.</text>
+<rect x="38" y="111" width="322.00" height="68" rx="11" fill="#163b50" stroke="#376279"/>
+<text class="tn" font-size="21" x="58" y="139" fill="#f4fdff" font-weight="700" text-anchor="start">Client 1</text>
+<text class="tn" font-size="16" x="58" y="163" fill="#bcd7e4" font-weight="400" text-anchor="start">10-flow windows  ·  1 local epoch</text>
+<line x1="360" y1="130" x2="779" y2="130" stroke="#6de8cb" stroke-width="2" stroke-dasharray="none"/>
+<path d="M779 123l12 7-12 7Z" fill="#6de8cb"/>
+<line x1="371" y1="160" x2="792" y2="160" stroke="#8bb6fe" stroke-width="2" stroke-dasharray="none"/>
+<path d="M371 153l-11 7 11 7Z" fill="#8bb6fe"/>
+<rect x="440" y="118" width="271.00" height="24" rx="0" fill="#0c2235" stroke="none"/>
+<text class="tn" font-size="16" x="575" y="136" fill="#6de8cb" font-weight="700" text-anchor="middle">Update + window count</text>
+<rect x="440" y="148" width="271.00" height="24" rx="0" fill="#0c2235" stroke="none"/>
+<text class="tn" font-size="16" x="575" y="166" fill="#a8c9ff" font-weight="700" text-anchor="middle">New global parameters</text>
+<rect x="38" y="197" width="322.00" height="68" rx="11" fill="#163b50" stroke="#376279"/>
+<text class="tn" font-size="21" x="58" y="225" fill="#f4fdff" font-weight="700" text-anchor="start">Client 2</text>
+<text class="tn" font-size="16" x="58" y="249" fill="#bcd7e4" font-weight="400" text-anchor="start">10-flow windows  ·  1 local epoch</text>
+<line x1="360" y1="216" x2="779" y2="216" stroke="#6de8cb" stroke-width="2" stroke-dasharray="none"/>
+<path d="M779 209l12 7-12 7Z" fill="#6de8cb"/>
+<line x1="371" y1="246" x2="792" y2="246" stroke="#8bb6fe" stroke-width="2" stroke-dasharray="none"/>
+<path d="M371 239l-11 7 11 7Z" fill="#8bb6fe"/>
+<rect x="440" y="204" width="271.00" height="24" rx="0" fill="#0c2235" stroke="none"/>
+<text class="tn" font-size="16" x="575" y="222" fill="#6de8cb" font-weight="700" text-anchor="middle">Update + window count</text>
+<rect x="440" y="234" width="271.00" height="24" rx="0" fill="#0c2235" stroke="none"/>
+<text class="tn" font-size="16" x="575" y="252" fill="#a8c9ff" font-weight="700" text-anchor="middle">New global parameters</text>
+<rect x="38" y="283" width="322.00" height="68" rx="11" fill="#163b50" stroke="#376279"/>
+<text class="tn" font-size="21" x="58" y="311" fill="#f4fdff" font-weight="700" text-anchor="start">Client 3</text>
+<text class="tn" font-size="16" x="58" y="335" fill="#bcd7e4" font-weight="400" text-anchor="start">10-flow windows  ·  1 local epoch</text>
+<line x1="360" y1="302" x2="779" y2="302" stroke="#6de8cb" stroke-width="2" stroke-dasharray="none"/>
+<path d="M779 295l12 7-12 7Z" fill="#6de8cb"/>
+<line x1="371" y1="332" x2="792" y2="332" stroke="#8bb6fe" stroke-width="2" stroke-dasharray="none"/>
+<path d="M371 325l-11 7 11 7Z" fill="#8bb6fe"/>
+<rect x="440" y="290" width="271.00" height="24" rx="0" fill="#0c2235" stroke="none"/>
+<text class="tn" font-size="16" x="575" y="308" fill="#6de8cb" font-weight="700" text-anchor="middle">Update + window count</text>
+<rect x="440" y="320" width="271.00" height="24" rx="0" fill="#0c2235" stroke="none"/>
+<text class="tn" font-size="16" x="575" y="338" fill="#a8c9ff" font-weight="700" text-anchor="middle">New global parameters</text>
+<rect x="792" y="111" width="320.00" height="240" rx="13" fill="#103347" stroke="#43828d"/>
+<text class="tn" font-size="25" x="952" y="156" fill="#fff" font-weight="700" text-anchor="middle">Global server</text>
+<text class="tn" font-size="19" x="952" y="190" fill="#7be5d1" font-weight="700" text-anchor="middle">Weighted FedAvg</text>
+<line x1="826" y1="210" x2="1075" y2="210" stroke="#396174" stroke-width="1" stroke-dasharray="none"/>
+<text class="tn" font-size="18" x="952" y="245" fill="#d8eef3" font-weight="400" text-anchor="middle">BiLSTM + attention</text>
+<text class="tn" font-size="18" x="952" y="277" fill="#d8eef3" font-weight="400" text-anchor="middle">LSTM decoder</text>
+<text class="tn" font-size="18" x="952" y="309" fill="#d8eef3" font-weight="400" text-anchor="middle">16 family prototypes</text>
+<rect x="38" y="380" width="1074.00" height="80" rx="12" fill="#14394b" stroke="none"/>
+<text class="tn" font-size="19" x="61" y="414" fill="#78e8d0" font-weight="700" text-anchor="start">After round 14</text>
+<text class="tn" font-size="16" x="61" y="440" fill="#cce5ec" font-weight="400" text-anchor="start">Offline evaluation</text>
+<text class="tn" font-size="18" x="290" y="414" fill="#e2f9fc" font-weight="400" text-anchor="start">Freeze the model and fit cutoffs using training and validation data.</text>
+<text class="tn" font-size="18" x="290" y="440" fill="#e2f9fc" font-weight="400" text-anchor="start">Then score the unseen family and count incorrect alerts separately.</text>
+</svg>

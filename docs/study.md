@@ -1,4 +1,6 @@
-# FedEVT-OSAD · 17-family study
+# Earlier full-file study · shared encoder and personalized heads
+
+This page preserves the earlier uncapped experiment. For the three-client matched comparison, see [the new study](matched.md).
 
 [Project overview](../README.md) · [Illustrated handbook](FedEVT-OSAD-Guide.pdf) · [Machine-readable results](study-results.json) · [Repeat the study](#repeat-the-study)
 

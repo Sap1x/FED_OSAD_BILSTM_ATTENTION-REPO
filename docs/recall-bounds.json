@@ -1,0 +1,30 @@
+{
+  "capped_known": {
+    "decisions": 72186,
+    "macro_accuracy_upper": 0.962161464372444,
+    "macro_recall_upper_at_1pct": 0.8878286907801064,
+    "macro_recall_upper_at_5pct": 0.9921816410883876,
+    "minimum_errors": 2802
+  },
+  "capped_proxy": {
+    "decisions": 21585,
+    "macro_accuracy_upper": 0.983411930172913,
+    "macro_recall_upper_at_1pct": 0.982134143329876,
+    "macro_recall_upper_at_5pct": 0.9898923297278609,
+    "minimum_errors": 401
+  },
+  "full_known": {
+    "decisions": 618456,
+    "macro_accuracy_upper": 0.9045479385593399,
+    "macro_recall_upper_at_1pct": 0.6929915630757576,
+    "macro_recall_upper_at_5pct": 0.8274253541032639,
+    "minimum_errors": 64619
+  },
+  "full_proxy": {
+    "decisions": 232265,
+    "macro_accuracy_upper": 0.9404459890201339,
+    "macro_recall_upper_at_1pct": 0.9091220883730871,
+    "macro_recall_upper_at_5pct": 0.9425868677896666,
+    "minimum_errors": 16132
+  }
+}

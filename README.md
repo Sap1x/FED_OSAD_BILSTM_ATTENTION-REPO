@@ -1,55 +1,46 @@
-![FedEVT-OSAD. Each fold learns 16 families and keeps one unseen.](docs/overview.svg)
+![FedEVT-OSAD. Each model learns from 16 families while one stays unseen.](docs/overview.svg)
 
-**Can three sites recognise an unfamiliar ransomware family without sending their flow records to a central trainer?** FedEVT-OSAD tests this question with a shared BiLSTM attention encoder, site-specific autoencoder heads and an alert threshold from extreme value theory (EVT).
+**Can three clients recognize a ransomware family none of them trained on?** We trained a BiLSTM attention autoencoder with three simulated clients and a global server. We also trained a centralized control on exactly the same windows.
 
-[**Read the illustrated PDF**](docs/FedEVT-OSAD-Guide.pdf) · [See all 17 folds](docs/study.md) · [Install](#installation) · [Reproduce the run](#repeat-the-study) · [Explore the design](docs/research.md)
+[**Read the 16-page guide**](docs/FedEVT-OSAD-Guide.pdf) · [All 17 families](docs/matched.md#family-results) · [Install](#installation) · [Train](#repeat-the-study) · [Inspect the results](docs/matched-results.json)
 
-## What the model detected
+## What the detector learned
 
-The experiment used **149,043 flows** from **17 ransomware families**. In each fold, all three simulated sites held out the same family, trained for ten FedAvg rounds and then tested whether they could recognise that family as unfamiliar. Each family has equal weight in this table.
+**88.82% mean detection with 4.07% reference rejection** on the capped, single-reference benchmark. This clears the historical 84.74% figure by 4.08 percentage points with a new scoring rule. Beyond the cap, the same rule rejected **79.38%** of reference windows. It failed the 5% budget on that test.
 
-| Decision rule | Accuracy | Balanced accuracy | Unseen recall | Known windows flagged |
-| :--- | ---: | ---: | ---: | ---: |
-| Known mixture, 1% target | 75.80% | 49.52% | 3.41% | 4.38% |
-| Known mixture, 5% target | 74.53% | 50.14% | 7.59% | 7.32% |
-| Always predict familiar | 78.17% | 50.00% | 0.00% | 0.00% |
-
-**The model struggled to separate new families from familiar ones.** At the 1% target, it detected 6,489 of 148,584 held-out windows across all folds. Its accuracy was 2.37 percentage points below the always-familiar baseline. The target sets a cutoff on validation data. The last column reports what happened on the test rows.
-
-**Zero-day detection at the 5% target.** Moving from 1% to 5% increased mean unseen recall from 3.41% to 7.59%. The observed known rejection rate reached 7.32%. With the original proxy-only calibration, recall was 17.36% and proxy rejection was 12.30%. [Compare both settings](docs/study.md#zero-day-detection-at-the-5-target).
-
-<details>
-<summary><strong>See recall and incorrect alerts for each held-out family</strong></summary>
-
-**At the 1% target**
-
-![Recall and known rejection across the 17 holdouts at the 1% target](docs/family-recall.svg)
-
-**At the 5% target**
-
-![Recall and known rejection across the 17 holdouts at the 5% target](docs/family-recall-5pct.svg)
-
-[Open the accessible data table and threshold comparison](docs/study.md#family-results)
-
-</details>
+| Federated experiment at the 5% target | Unseen recall | Incorrectly flagged | Balanced accuracy |
+| :--- | ---: | ---: | ---: |
+| Original dual signal · capped reference | 26.59% | 4.30% | 61.14% |
+| Embedding and residuals · capped reference | 88.49% | 4.02% | 92.23% |
+| **With context · capped reference** | **88.82%** | **4.07%** | **92.37%** |
+| Same cutoff · remaining rows, 14 families | 84.33% | 79.38% | 52.47% |
+| Context recalibrated on all familiar families · capped | 3.35% | 3.04% | 50.16% |
+| Dual signal calibrated on all familiar families · capped | 7.86% | 3.98% | 51.94% |
 
 > [!IMPORTANT]
-> **A familiar family can still be malicious.** This CSV contains no benign family. The last column counts familiar ransomware windows incorrectly flagged as new. Measuring false alarms on normal traffic requires a separate benign capture.
+> **What counts as an incorrect flag?** The CSV contains ransomware only. The reference is Locky, or SamSam when Locky is held out. Under the single-reference cutoff, 77.16% of **all** familiar ransomware windows were flagged as new on average. Real false alarms on benign traffic remain unmeasured.
 
-**Why the 98% target is out of reach on this split.** Some identical ten-flow sequences have opposite test labels within the same site and fold. A deterministic classifier using these inputs would make at least **64,619 errors** in **618,456** pooled decisions. Its best-case accuracy is **89.55% pooled** or **90.45% averaged by family**. [See the calculation and exact counts.](docs/study.md#identical-inputs)
+The original study used up to 1,200 rows per family. The [previous full-file experiment](docs/study.md) measured **7.59%** against all familiar families. These experiments ask different questions. The [paired comparison](docs/matched.md#paired-results) separates the effect of federation from the effect of scoring.
 
-## How a decision is made
+## How the three clients train
 
-![Ten flows enter a BiLSTM and temporal attention. The coordinator averages encoders. The decoder, prototypes and alert decision stay at each site.](docs/architecture.svg)
+![All three clients train locally. The server averages the full model and returns identical parameters after each round.](docs/matched-architecture.svg)
 
-| Step | What happens |
-| --- | --- |
-| **1 · Split** | Exclude an entire family across all clients. Split the remaining rows into training, validation and test intervals before creating windows. |
-| **2 · Encode** | Move a ten-flow window forward one row at a time. Two bidirectional LSTM layers and attention produce an 80-dimensional representation. |
-| **3 · Federate** | Average encoder updates by training-window count. Each client keeps its scaler, LSTM decoder and family prototypes. |
-| **4 · Alert** | Combine 70% standardised reconstruction error and 30% prototype uncertainty. Flag the window if its score exceeds the local validation cutoff. |
+1. **Hold one family out everywhere.** Split the 16 remaining families before forming windows. Assign disjoint contiguous training blocks to each client.
+2. **Learn from ten flows at a time.** Two bidirectional LSTM layers and attention produce an 80-dimensional representation. A decoder reconstructs the input and prototypes represent familiar families.
+3. **Synchronize the full model.** The server weights each update by the client’s training-window count. Every client verifies its received parameters before the next round.
+4. **Freeze, calibrate and test.** An offline evaluator compares the original dual signal with three reference-based alternatives. It uses training and validation information for the cutoffs and counts test errors separately.
 
-The experiment simulates three clients on a single host. The [coordinator guide](docs/federation.md) explains the optional exchange of tail summaries, file formats and privacy limitations.
+The experiment verified **34 checkpoints**, **238 server aggregations** and **714 post-update client receipts**. The training server receives updates and summary statistics. The offline reference bank requires access to representations from all three clients. This single-host simulation provides no formal privacy guarantee.
+
+<details>
+<summary><strong>Compare every held-out family</strong></summary>
+
+![Per-family recall at independently fitted reference and all-known cutoffs, plus observed reference rejection.](docs/matched-recall.svg)
+
+WannaCry produced **968 hits and 223 misses** in 1,191 windows at the reference cutoff. Globe had the lowest recall at 29.81%. The Locky holdout flagged 142 of 231 SamSam reference windows. [Open all counts and both targets](docs/matched.md#family-results).
+
+</details>
 
 ## Installation
 
@@ -78,11 +69,57 @@ python -m pip install -r requirements.txt
 python -m fedevt --help
 ```
 
-The measured study ran on CPU. On an 8 GB Mac, start with one fold. For new studies, `auto` selects CUDA when available and CPU otherwise. Apple Silicon users can try `device: mps` in a separate configuration. For GPU builds, choose the appropriate [PyTorch installer](https://pytorch.org/get-started/locally/) before installing the project. [Package dependencies](pyproject.toml) are declared in one place.
+The measured study ran on CPU. On an 8 GB Mac, start with one fold. For the separate large-dataset pipeline, `auto` selects CUDA when available and CPU otherwise. Apple Silicon users can try `device: mps` in a separate configuration. For GPU builds, choose the appropriate [PyTorch installer](https://pytorch.org/get-started/locally/) before installing the project. [Package dependencies](pyproject.toml) are declared in one place.
 
 </details>
 
-## First run
+## Repeat the study
+
+Start in the cloned directory. Place the original CSV in `data/`. The matched runner checks its retained features, family labels and row order before it trains. It runs on the CPU. Start with one worker on an 8 GB laptop.
+
+### 1. Train one held-out family
+
+```bash
+DATA="data/final(2).csv"
+RUN="runs/matched"
+python -m scripts.run_matched "$DATA" --output "$RUN" --mode federated --holdout WannaCry
+```
+
+Check `runs/matched/federated/WannaCry/` for the global weights, training log and cutoffs. The single-fold summary is `federated/partial-WannaCry.json`.
+
+### 2. Train all 17 pairs and test beyond the cap
+
+```bash
+python -m scripts.run_matched "$DATA" --output "$RUN" --workers 1
+python -m scripts.replay_remainder "$DATA" --output "$RUN"
+python -m scripts.summarize_matched "$RUN" --include-replay --output "$RUN/verified.json"
+python -m scripts.audit_budget "$DATA" --output "$RUN/bounds.json"
+```
+
+Completed folds are verified and reused. An interrupted fold restarts. For existing checkpoints, add `--stage evaluate` to the first command. Use a clean output directory for protocol changes. [Read the run and file guide](docs/matched.md#reproduction).
+
+### 3. Inspect an ordered recording
+
+```bash
+python -m scripts.score_matched "$DATA" data/new.csv --output "$RUN" \
+  --holdout WannaCry --rule context --target 5% --save "$RUN/alerts.csv"
+```
+
+Use one continuous recording with the same seven input columns. The command rebuilds the reference bank from the private benchmark, ignores incoming family labels and preserves windows across CSV chunks. Alerts alone cannot measure recall.
+
+<details>
+<summary><strong>Reproduce the prior uncapped, personalized experiment</strong></summary>
+
+```bash
+python scripts/run_ugransome.py "data/final(2).csv" --all
+python scripts/run_ugransome.py "data/final(2).csv" --audit
+```
+
+The previous pipeline shares encoders while retaining site-specific decoders and prototypes. Its [study record](docs/study.md) and [coordinator guide](docs/federation.md) explain the distinct settings.
+
+</details>
+
+## Try a synthetic example
 
 **No dataset yet?** Use this small synthetic example to check your installation.
 
@@ -92,18 +129,6 @@ python -m fedevt replay demo/experiment.yaml demo/later.csv --site lab1 --rule k
 ```
 
 Open the printed path to `report.md`. The replay scores 1,591 windows from an independent generated file, preserving transitions between families. [Read the synthetic example](docs/validation.md) separately from the measured study.
-
-## Repeat the study
-
-Place the original 149,043-row release at `data/final(2).csv`. The runner checks the seven retained inputs, family labels and row order. Run one family first or go straight to the full experiment.
-
-```bash
-python scripts/run_ugransome.py "data/final(2).csv" --holdout WannaCry
-python scripts/run_ugransome.py "data/final(2).csv" --all
-python scripts/run_ugransome.py "data/final(2).csv" --audit
-```
-
-The full run resumes completed rounds. Read `runs/ugransome/study-summary.json` for the family mean and pooled decisions, then `runs/ugransome/overlap.json` for repeated sequences. [Study settings, counts and limitations](docs/study.md) explain how to interpret them.
 
 ## Large datasets
 
@@ -139,7 +164,7 @@ python -m ruff format --check .
 python -m pytest -q
 ```
 
-[Engineering checks](docs/validation.md) cover the synthetic demonstration and a two-million-row ingestion benchmark. The [study record](docs/study.md) covers the separate federated training run, all 51 client models and the classification limits of this cohort.
+[Engineering checks](docs/validation.md) cover the synthetic demonstration and a two-million-row ingestion benchmark. The [matched experiment](docs/matched.md) includes a control for centralized training, label-free replay and [upper bounds at fixed rejection budgets](docs/recall-bounds.json).
 
 ## Project background
 
