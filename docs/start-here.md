@@ -1,6 +1,6 @@
 # Start here · FedEVT-OSAD
 
-Run the synthetic example first. It needs no packet capture or external dataset. Use the real data instructions only after the example produces a report.
+For the 149,043-row file, complete installation and then [repeat the 17-family study](study.md#repeat-the-study). The synthetic example below is an optional installation check. It needs no packet capture or external dataset.
 
 ## 1. Install the project
 
@@ -61,7 +61,7 @@ cp configs/flows.yaml configs/study.local.yaml
 
 Replace `Label` with the exact header in the inventory. Edit `configs/study.local.yaml` to match the file pattern, verified benign label, attack family names, chronological field, numeric columns, units and categorical vocabularies. A protocol encoded as 6 differs from the text TCP. If the labels distinguish only benign and attack, obtain family information before attempting LOFO.
 
-Use a single collection with `simulated_clients: 3` when the files are just consecutive shards. For real sites, remove that option and map one local file pattern per site. Keep the feature order and units identical. See [the schema reference](../README.md#large-datasets).
+Use a single collection with `simulated_clients: 3` when the files are just consecutive shards. For real sites, remove that option and map one local file pattern per site. Keep the feature order and units identical. See [the schema reference](large-datasets.md).
 
 ## 6. Check the split before training
 

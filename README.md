@@ -1,24 +1,59 @@
-# FedEVT-OSAD · Federated learning
+![FedEVT-OSAD. Each fold learns 16 families and keeps one unseen.](docs/overview.svg)
 
-**Can sites learn a common representation of traffic while keeping their own definition of unusual behavior?** This repository extends the semester-seven FedEVT-OSAD detector with federated training, private site-specific heads and explicit comparisons of alert thresholds.
+**Can three sites recognise an unfamiliar ransomware family without sending their flow records to a central trainer?** FedEVT-OSAD tests this question with a shared BiLSTM attention encoder, site-specific autoencoder heads and an alert threshold from extreme value theory (EVT).
 
-[Step-by-step guide](docs/start-here.md) · [PDF handbook](docs/FedEVT-OSAD-Guide.pdf) · [Installation](#installation) · [First run](#first-run) · [Large datasets](#large-datasets) · [Federation](docs/federation.md) · [Research protocol](docs/research.md) · [Validation](docs/validation.md)
+[**Read the illustrated PDF**](docs/FedEVT-OSAD-Guide.pdf) · [See all 17 folds](docs/study.md) · [Install](#installation) · [Reproduce the run](#repeat-the-study) · [Explore the design](docs/research.md)
 
-> **Research status**
->
-> The code runs on generated flow records. The incoming 46 GB collection has not been evaluated. A target of 98% accuracy is a research goal. Leave-one-family-out (LOFO) evaluation tests generalization to a withheld family and cannot establish detection of arbitrary future attacks.
+## What the model detected
 
-## What stays fixed
+The experiment used **149,043 flows** from **17 ransomware families**. In each fold, all three simulated sites held out the same family, trained for ten FedAvg rounds and then tested whether they could recognise that family as unfamiliar. Each family has equal weight in this table.
 
-Each sample contains **ten flows at stride one**. A two-layer bidirectional LSTM reads the completed window. Additive temporal attention weights those ten steps and projects the result into an 80-dimensional embedding. A local LSTM decoder reconstructs the sequence, and a local prototype head estimates known-family probabilities.
+| Decision rule | Accuracy | Balanced accuracy | Unseen recall | Known windows flagged |
+| :--- | ---: | ---: | ---: | ---: |
+| Known mixture, 1% target | 75.80% | 49.52% | 3.41% | 4.38% |
+| Known mixture, 5% target | 74.53% | 50.14% | 7.59% | 7.32% |
+| Always predict familiar | 78.17% | 50.00% | 0.00% | 0.00% |
 
-![The local model and the encoder aggregation boundary](docs/architecture.svg)
+**The model struggled to separate new families from familiar ones.** At the 1% target, it detected 6,489 of 148,584 held-out windows across all folds. Its accuracy was 2.37 percentage points below the always-familiar baseline. The target sets a cutoff on validation data. The last column reports what happened on the test rows.
 
-The coordinator receives encoder tensors, round metadata and the number of participating training windows. Sites keep the raw records, scaling statistics, decoder and prototypes. An optional experiment exchanges small tail summaries. See [the file exchange protocol](docs/federation.md) for the exact boundary and trust assumptions.
+**Zero-day detection at the 5% target.** Moving from 1% to 5% increased mean unseen recall from 3.41% to 7.59%. The observed known rejection rate reached 7.32%. With the original proxy-only calibration, recall was 17.36% and proxy rejection was 12.30%. [Compare both settings](docs/study.md#zero-day-detection-at-the-5-target).
+
+<details>
+<summary><strong>See recall and incorrect alerts for each held-out family</strong></summary>
+
+**At the 1% target**
+
+![Recall and known rejection across the 17 holdouts at the 1% target](docs/family-recall.svg)
+
+**At the 5% target**
+
+![Recall and known rejection across the 17 holdouts at the 5% target](docs/family-recall-5pct.svg)
+
+[Open the accessible data table and threshold comparison](docs/study.md#family-results)
+
+</details>
+
+> [!IMPORTANT]
+> **A familiar family can still be malicious.** This CSV contains no benign family. The last column counts familiar ransomware windows incorrectly flagged as new. Measuring false alarms on normal traffic requires a separate benign capture.
+
+**Why the 98% target is out of reach on this split.** Some identical ten-flow sequences have opposite test labels within the same site and fold. A deterministic classifier using these inputs would make at least **64,619 errors** in **618,456** pooled decisions. Its best-case accuracy is **89.55% pooled** or **90.45% averaged by family**. [See the calculation and exact counts.](docs/study.md#identical-inputs)
+
+## How a decision is made
+
+![Ten flows enter a BiLSTM and temporal attention. The coordinator averages encoders. The decoder, prototypes and alert decision stay at each site.](docs/architecture.svg)
+
+| Step | What happens |
+| --- | --- |
+| **1 · Split** | Exclude an entire family across all clients. Split the remaining rows into training, validation and test intervals before creating windows. |
+| **2 · Encode** | Move a ten-flow window forward one row at a time. Two bidirectional LSTM layers and attention produce an 80-dimensional representation. |
+| **3 · Federate** | Average encoder updates by training-window count. Each client keeps its scaler, LSTM decoder and family prototypes. |
+| **4 · Alert** | Combine 70% standardised reconstruction error and 30% prototype uncertainty. Flag the window if its score exceeds the local validation cutoff. |
+
+The experiment simulates three clients on a single host. The [coordinator guide](docs/federation.md) explains the optional exchange of tail summaries, file formats and privacy limitations.
 
 ## Installation
 
-Use Python 3.11 or 3.12 in a fresh virtual environment. The package declares its dependencies in [pyproject.toml](pyproject.toml). The requirements file installs that package in editable mode.
+Use Python 3.11 or 3.12. Run these commands in Terminal on macOS or Linux.
 
 ```bash
 git clone https://github.com/Sap1x/FED_OSAD_BILSTM_ATTENTION-REPO.git
@@ -30,31 +65,52 @@ python -m pip install -r requirements.txt
 python -m fedevt --help
 ```
 
-In Windows PowerShell, create the environment with `py -3.11 -m venv .venv` and activate with `.\.venv\Scripts\Activate.ps1`. For a GPU-specific installation, choose the matching wheel from the [PyTorch installer](https://pytorch.org/get-started/locally/) first. The CPU path is tested. `auto` picks CUDA when available and otherwise CPU. Apple Silicon users can test `device: mps` separately. Start with CPU on a memory-constrained laptop.
+<details>
+<summary><strong>Windows, Apple Silicon and GPU setup</strong></summary>
+
+In Windows PowerShell, use the following commands after cloning and opening the project directory.
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m fedevt --help
+```
+
+The measured study ran on CPU. On an 8 GB Mac, start with one fold. For new studies, `auto` selects CUDA when available and CPU otherwise. Apple Silicon users can try `device: mps` in a separate configuration. For GPU builds, choose the appropriate [PyTorch installer](https://pytorch.org/get-started/locally/) before installing the project. [Package dependencies](pyproject.toml) are declared in one place.
+
+</details>
 
 ## First run
 
-The following command creates a new folder, generates two CSV shards at each of three heterogeneous sites and trains two federated rounds. It needs no external dataset.
+**No dataset yet?** Use this small synthetic example to check your installation.
 
 ```bash
 python -m fedevt demo demo --run
+python -m fedevt replay demo/experiment.yaml demo/later.csv --site lab1 --rule known_mix
 ```
 
-Open the printed **report.md** for a table of results. The adjacent **summary.json** contains machine-readable metrics. A separate 1,600-flow capture is reserved for chronological replay. Inspect the split and compare the offline study against the later stream.
+Open the printed path to `report.md`. The replay scores 1,591 windows from an independent generated file, preserving transitions between families. [Read the synthetic example](docs/validation.md) separately from the measured study.
+
+## Repeat the study
+
+Place the original 149,043-row release at `data/final(2).csv`. The runner checks the seven retained inputs, family labels and row order. Run one family first or go straight to the full experiment.
 
 ```bash
-python -m fedevt preflight demo/experiment.yaml
-python -m fedevt replay demo/experiment.yaml demo/later.csv --site lab1 --rule known_mix
-python -m fedevt predict demo/experiment.yaml demo/later.csv demo/alerts.jsonl --site lab1 --rule known_mix
+python scripts/run_ugransome.py "data/final(2).csv" --holdout WannaCry
+python scripts/run_ugransome.py "data/final(2).csv" --all
+python scripts/run_ugransome.py "data/final(2).csv" --audit
 ```
 
-The demo scores **1,591 overlapping windows** in the later stream. `replay` evaluates each prediction against the final flow's label. It preserves class transitions and rejects an exact copy of a local source shard. `predict` ignores any labels and writes one record per window. Each JSON line includes the one-based end row, score, threshold, unknown decision and nearest known label. The first result covers rows 1 through 10. A known prediction can still identify an attack.
+The full run resumes completed rounds. Read `runs/ugransome/study-summary.json` for the family mean and pooled decisions, then `runs/ugransome/overlap.json` for repeated sequences. [Study settings, counts and limitations](docs/study.md) explain how to interpret them.
 
 ## Large datasets
 
-### 1. Inventory before mapping
+Different release or new capture? Start with the [schema and storage guide](docs/large-datasets.md). CSV, compressed CSV and Parquet are supported. The loader stores each transformed row once and constructs overlapping windows on demand. The planned 46 GB collection remains unevaluated.
 
-Keep the original shards outside version control. The parser accepts UTF-8 comma-separated CSV, CSV.gz and Parquet. The first command scans headers and sizes. The second reads only the selected label field to count records and show the normalized labels. Quote the glob so the shell passes it intact.
+<details>
+<summary><strong>Inspect shards, audit the split and try a pilot</strong></summary>
 
 ```bash
 python -m fedevt inspect 'data/incoming/**/*'
@@ -62,96 +118,31 @@ python -m fedevt inspect 'data/incoming/**/*' --label 'Label'
 cp configs/flows.yaml configs/study.local.yaml
 ```
 
-Use those counts to plan the experiment. File size alone cannot resolve how many records exist. A file containing 20 lakh rows holds 2,000,000 **flows**. That count is independent of the 10-flow window and optimizer batch size.
-
-### 2. Review the schema
-
-[flows.yaml](configs/flows.yaml) is an illustration with **placeholder family names and headers**. Edit the local copy before running. Paths in the YAML resolve relative to that file. Keep the same ordered feature contract and units at every site.
-
-| Setting | Decision |
-| --- | --- |
-| `sites` | Map site IDs to globs. Use one glob and `simulated_clients: 3` for a pooled corpus. Remove that setting when using genuine sites. |
-| `label`, `reference`, `holdouts` | Select a verified benign class and canonical attack-family labels. Each listed family gets a separate fold. Binary-only labels cannot establish family-level isolation. |
-| `label_aliases` | Map spelling variants to one canonical family before splitting. Review semantically related variants manually. |
-| `order`, `timestamp_format` | Give a verified time or sequence column and an exact format, `numeric` or `ISO8601`. Use `order: input` only with authoritative capture order. |
-| `capture` | Use `continuous` for consecutive shards of the same stream. Use `per_file` for independent captures. Split unrelated sessions upstream. |
-| `numeric`, `log1p` | List behavioral measurements. Apply log compression only to nonnegative quantities. |
-| `categorical` | Declare a small, fixed vocabulary from the data dictionary. Every field has an extra unknown bucket. Match the recorded encoding, for example protocol names versus numbers. |
-| `max_missing` | Fraction of invalid training values allowed per feature. The default is 0.02. Above this limit the fold stops. |
-| `aggregation` | Choose `fedavg`, `trimmed` or `local`. Use `share_tail: false` for a fully local control. |
-
-Header and label matching trims and normalizes whitespace and case. The loader checks for duplicate headers, missing columns, blank labels, duplicate files and time reversals. It reads allowlisted features only. Identifier checks are a second safeguard. Review fields with indirect labels, generated cluster IDs, capture-specific encodings or post-event information before use.
-
-Use [ugransome-proxy.yaml](configs/ugransome-proxy.yaml) only for a historical control after checking its field names and vocabulary. Locky and SamSam are ransomware families. A proxy rejection rate has a different meaning from a benign false-alarm rate.
-
-### 3. Build the cache and audit the folds
+Replace the example labels, file patterns and feature fields in the copied YAML. Then choose a real family in place of `FamilyA`.
 
 ```bash
 python -m fedevt prepare configs/study.local.yaml --work runs/study
 python -m fedevt preflight configs/study.local.yaml --work runs/study
-```
-
-Each site stores one float32 row per flow, with a separate file per family and capture. There is no permanent copy of the overlapping windows. A 2,000,000-row shard with 18 features needs 144 MB of row storage. For the complete collection, budget **4 × row count × encoded feature count** bytes plus source files, checkpoints, manifests and free disk headroom. A 200-million-row, 18-feature cache uses 14.4 GB in decimal units. Wider schemas change that estimate.
-
-The first preparation reads each file for its checksum and parses the selected columns in chunks. Later runs verify path, size, modification time and cache lengths. Use immutable inputs and a fresh work directory when the dataset changes. Reuse the cache across holdouts. Training statistics are fitted separately for each site and fold.
-
-### 4. Start with one fold
-
-Replace `FamilyA` with an actual configured label. To train the entire list, omit `--holdout`.
-
-```bash
 python -m fedevt run configs/study.local.yaml --work runs/study --holdout FamilyA
-python -m fedevt run configs/study.local.yaml --work runs/study
 ```
 
-For a pilot, set a new experiment name, two rounds and a positive `max_train_windows` per site and round. This samples shuffled contiguous blocks, so small budgets can miss rare classes. Check the distributions and reset the cap to 0 for a full training pass. Calibration and test scoring still read their full partitions. Plan these costs separately. Repeat the same command after interruption to reuse complete client rounds. A failed client pass restarts from the beginning of that pass.
+For real-time evaluation, reserve a later capture and [replay it in arrival order](docs/start-here.md#8-validate-on-a-later-recording). Family-grouped offline windows depend on labels and do not measure live performance.
 
-| Control | Default | What it changes |
-| --- | ---: | --- |
-| `chunk_rows` | 50,000 | Peak parsing and scaler buffer size |
-| `block_windows` | 4,096 | Local shuffle buffer uses up to four blocks |
-| `batch_size` | 128 | Number of windows per optimizer step |
-| `local_epochs` | 1 | Passes over a client's selected training windows per round |
-| `rounds` | 10 | Number of synchronized updates |
-| `prox_mu` | 0 | Optional encoder proximity penalty for client drift |
-| `max_calibration` | 200,000 | Maximum uniformly sampled observations per calibration buffer |
-| `min_excess` | 30 | Minimum tail observations before using PWM |
-| `share_tail` | false | Enables the peer-calibration comparison |
-
-On an 8 GB machine, start with 10,000-row chunks, 512-window blocks, a batch of 32 and two CPU threads. These are pilot settings. Use an SSD and measure a complete pilot before scheduling multi-fold GPU runs.
-
-## Reading the results
-
-The default work root is `work/` next to the YAML. Use the same `--work` on all commands for a given run.
-
-| File under the work root | What to examine |
-| --- | --- |
-| `private/<site>/cache/*/manifest.json` | Row counts, invalid values, unknown categories and file hashes. Simulated sites use a common `_simulation` cache. |
-| `private/<site>/<fold>/split.json` | Row ranges, window counts by class, training statistics and label order |
-| `private/<site>/<fold>/calibration.json` | Reference normalization, actual exceedance rate, shape, scale, cutoffs and fallback reasons |
-| `private/<site>/<fold>/metrics.json` | Confusion counts, observed FAR, recall, balanced accuracy, closed-set accuracy and ranking estimates |
-| `exchange/<fold>/round-*.json` | Encoder payload sizes, update disagreement and participant counts |
-| `reports/<run>/report.md` | Comparison tables and counts of failed fits by calibration rule |
-| `reports/<run>/summary.json` | Pooled counts by holdout and equal-weight macro metrics across folds |
-| `reports/<run>/<fold>.json` | Per-site results, pooled metrics and estimated file-transfer budget |
-
-Read **both** `reference` and `all_known`. The former compares the unseen family with reference traffic. The latter also counts known attack families as negatives for an *unknown* alert. The headline target should be accompanied by recall at the 1% and 5% targets, measured false alarms, balanced accuracy and worst-site behavior. The [research protocol](docs/research.md) explains why this matters.
+</details>
 
 ## Verification
 
 ```bash
 python -m pip install -e '.[dev]'
-python -m pytest -q
 python -m ruff check .
 python -m ruff format --check .
+python -m pytest -q
 ```
 
-Run the optional [two-million-row benchmark](scripts/benchmark_ingest.py) on Linux or macOS with a fresh directory. It exercises parsing, scaling and training-window iteration. It does not train the neural network.
-
-```bash
-OMP_NUM_THREADS=2 python scripts/benchmark_ingest.py runs/benchmark
-```
+[Engineering checks](docs/validation.md) cover the synthetic demonstration and a two-million-row ingestion benchmark. The [study record](docs/study.md) covers the separate federated training run, all 51 client models and the classification limits of this cohort.
 
 ## Project background
 
-This implementation builds on the FedEVT-OSAD semester-seven work at Adamas University by Srijit Paul, Saptarshi Mondal and Saikat Paul, guided by Aninda Kundu. The [earlier project](https://github.com/Sap1x/FedEVT-OSAD-Federated-Extreme-Value-Theory-Open-Set-Anomaly-Detection-for-Zero-Day-Cyberattacks) provides historical context. This branch of the research keeps the recurrent backbone and tests federated training and calibration. Source data, personal documents, trained weights and private results are excluded from the repository.
+The semester-seven FedEVT-OSAD project at **Adamas University** was developed by Srijit Paul, Saptarshi Mondal and Saikat Paul, guided by Aninda Kundu. This continuation adds federated training and threshold comparisons to the [original research](https://github.com/Sap1x/FedEVT-OSAD-Federated-Extreme-Value-Theory-Open-Set-Anomaly-Detection-for-Zero-Day-Cyberattacks).
+
+Only aggregate research results are included. Source traffic, client-specific statistics, checkpoints and logs stay out of version control.

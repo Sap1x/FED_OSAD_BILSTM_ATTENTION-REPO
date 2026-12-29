@@ -1,25 +1,30 @@
-# Historical research control only. The reference is a ransomware family.
-# Use this mapping only after checking the release, order and feature semantics.
-# If the source says Protcol or Time, verify and rename to Protocol and Duration.
-name: ugransome-control
+# Exact historical cohort. The companion script maps Time and Protcol before ingestion.
+# Both reference families are ransomware. This is a proxy-only study.
+name: ugransome-regular
 sites:
-  collection: "../data/ugransome/*.csv"
+  collection: "../data/ugransome/flows.csv"
 simulated_clients: 3
 dirichlet_alpha: 0.5
 label: Family
 reference: Locky
 reference_kind: proxy
-holdouts: [WannaCry]
+holdouts: [APT, Cryptohitman, CryptoLocker, CryptoLocker2015, CryptXXX, DMALocker,
+           EDA2, Flyper, Globe, Globev3, JigSaw, NoobCrypt, Razy, SamSam, TowerWeb, WannaCry]
 order: input
 capture: continuous
 numeric: [Duration, Clusters, BTC, USD, Netflow_Bytes]
 log1p: [Duration, BTC, USD, Netflow_Bytes]
 categorical:
-  Protocol: [tcp, udp, icmp]
-  # Example vocabulary. Review the raw flags before freezing it.
-  Flag: [S, A, SA, PA, FA, R, RA, F]
+  Protocol: [TCP, UDP, ICMP]
+  # The ninth indicator receives R. The cohort check rejects unrecognised flags.
+  Flag: [A, AF, AP, APRSF, APS, APSF, ARF, ASF]
 rounds: 10
 batch_size: 128
+block_windows: 128
 local_epochs: 1
+max_train_windows: 0
+seed: 42
+aggregation: fedavg
 share_tail: true
-device: auto
+device: cpu
+threads: 1

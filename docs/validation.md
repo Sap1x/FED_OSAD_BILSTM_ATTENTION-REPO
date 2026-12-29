@@ -1,4 +1,6 @@
-# Validation record
+# Synthetic validation record
+
+For measured results on 149,043 ransomware-family rows, see the [17-family study](study.md). This page documents separate engineering checks with generated data.
 
 The following checks used generated numerical records on Linux with Python 3.12.16, CPU PyTorch 2.16.0, NumPy 2.3.5, pandas 2.2.3 and PyArrow 25.0.1. The experiment used no private captures, malware samples or network traffic.
 

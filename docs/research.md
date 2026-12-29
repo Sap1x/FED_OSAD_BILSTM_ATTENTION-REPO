@@ -1,5 +1,7 @@
 # Research protocol
 
+[Measured 17-family study](study.md) · [Configuration and memory planning](large-datasets.md) · [Federation mechanics](federation.md)
+
 ## Primary question
 
 When sites have different traffic distributions, does a shared temporal representation improve detection of globally withheld attack families at a fixed cost in false alarms? A second question is whether a site can improve its cutoff using evidence from peers while keeping its own score scale.
@@ -12,7 +14,7 @@ The minor report, presentation, team guide, revision guide and earlier notebook 
 
 | Component | Implementation |
 | --- | --- |
-| Input | `B × 10 × F`. Ten completed flows, stride one. The example encodes 18 features. An alternative schema changes only the input and reconstruction widths. |
+| Input | `B × 10 × F`. Ten completed flows, stride one. The measured cohort encodes 18 features. An alternative schema changes only the input and reconstruction widths. |
 | Temporal encoder | Two bidirectional LSTM layers, 80 hidden units per direction, recurrent dropout 0.2 between layers. Each step has width 160. |
 | Attention | Linear 160 → 80, tanh, linear 80 → 1, softmax over time. Weighted sum, learned 160 → 80 projection and LayerNorm. |
 | Decoder | Project the 80-dimensional embedding, repeat ten times, decode through two unidirectional LSTM layers, then project each step to F. |
@@ -42,7 +44,7 @@ Use the native site split whenever available. Virtual clients on one machine sha
 
 ### What this protocol cannot establish
 
-Pure-family windowing uses labels offline to preserve the historical protocol. Interleaved rows of other families are skipped. Order is chronological within each family, but the test period can overlap other families' training dates. For a deployment study, reserve a separate later capture before developing the detector and run `replay` without grouping by labels. The last flow defines the window label. The first nine flows provide context and receive no predictions. The evaluator rejects byte-identical copies of the local source files, but cannot verify a separate acquisition or find every partial overlap. Use `predict` for unlabeled inputs. Report event-level detection delay separately when the data supports it.
+Pure-family windowing uses labels offline to preserve the historical protocol. Interleaved rows of other families are skipped. Within each family the loader preserves input order. This represents chronology only when the capture has a verified time order. Test periods can overlap training dates of other families. For a deployment study, reserve a separate later capture before developing the detector and run `replay` without grouping by labels. The last flow defines the window label. The first nine flows provide context and receive no predictions. The evaluator rejects byte-identical copies of the local source files, but cannot verify a separate acquisition or find every partial overlap. Use `predict` for unlabeled inputs. Report event-level detection delay separately when the data supports it.
 
 Exact duplicate raw files are checked within a site and across sites in the single-host runner. Partial duplicate flows, replayed captures and identical feature windows in differently serialized files can still cross partitions. Audit acquisition provenance and repeated windows separately. With separate hosts, the coordinator never receives raw-file hashes. Do not remove repeated traffic blindly.
 
